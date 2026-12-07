@@ -1,7 +1,7 @@
 # sunshine-skills
 
 <p align="center">
-  <img src="./assets/readme/hero.svg" width="100%" alt="sunshine-skills — 88 个会咬人的技能，三只火柴人带你认识它们">
+  <img src="./assets/readme/hero.svg" width="100%" alt="sunshine-skills — 89 个会咬人的技能，三只火柴人带你认识它们">
 </p>
 
 <p align="center">
@@ -11,7 +11,7 @@
   <a href="https://github.com/a-RunShine/sunshine-skills/commits/master"><img src="https://img.shields.io/github/last-commit/a-RunShine/sunshine-skills?style=flat-square&logo=git&logoColor=white&color=ff6b6b" alt="Last Commit"></a>
 </p>
 
-> ✿ 个人收集的 **Claude Code Skills** 集合。**88 个**，按性格分成三个小窝，每个都长着一张笑脸。
+> ✿ 个人收集的 **Claude Code Skills** 集合。**89 个**，按性格分成三个小窝，每个都长着一张笑脸。
 
 ## 🐣 三只小火柴人带你逛
 
@@ -23,7 +23,7 @@
   *zine、海报、漫画、小红书。专门负责把无聊变好看。*
 - 🍃 **`lark-suite/`** — 飞书全场景 CLI 27 件
   *lark-cli 的 26 个业务域打包带走，文档 / 表格 / 消息 / 视频会议 一把抓。*
-- 🍋 **`practical/`** — 实用工具与开发流程 56 件
+- 🍋 **`practical/`** — 实用工具与开发流程 57 件
   *设计、动效、文档、Office、PDF、TS 工程、tdd…… 还有 Matt Pocock 风格的工程 skill 集 38 件。*
 
 ## 📂 完整目录
@@ -68,11 +68,12 @@ sunshine-skills/
 │       ├── lark-workflow-meeting-summary/  # 工作流：会议纪要
 │       └── lark-workflow-standup-report/   # 工作流：站会报告
 │
-└── practical/                              # 🍋 实用工具与开发流程（56）
+└── practical/                              # 🍋 实用工具与开发流程（57）
     │
-    │  # ── 独立 skills（18）──
+    │  # ── 独立 skills（19）──
     ├── apple-design/                       # Apple 风格的交互动效与排版设计
     ├── beautify-github-readme/             # 重塑 GitHub README 首页 / 生成纯 SVG / 混合素材
+    ├── doubao-orca-dsh/                    # 把豆包接入 Orca + DSH TUI（macOS）
     ├── eli5/                               # 像给 5 岁孩子那样解释概念
     ├── find-skill/                         # 查找并安装 agent skills（本地缓存）
     ├── find-skills/                        # 同上（skill-creator 体系）
