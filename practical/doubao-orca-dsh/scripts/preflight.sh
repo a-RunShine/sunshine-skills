@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Read-only preflight for the Doubao + Orca/DSH integration.
-# Prints PASS/FAIL lines and exits 1 if any required check fails.
+# Prints PASS/WARN/FAIL lines and exits 1 if any required check fails.
 set -u
 
-ORCA="${ORCA_CLI_COMMAND:-orca}"
-if ! command -v "$ORCA" >/dev/null 2>&1; then
-  ORCA="/Applications/Orca.app/Contents/Resources/bin/orca"
-fi
+HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+# shellcheck source=_common.sh
+. "$HERE/_common.sh"
+ORCA=$(resolve_orca)
 
 fail=0
 pass() { printf 'PASS  %s\n' "$1"; }
@@ -14,7 +14,15 @@ warn() { printf 'WARN  %s\n' "$1"; }
 bad()  { printf 'FAIL  %s\n' "$1"; fail=1; }
 
 if command -v dsh >/dev/null 2>&1; then
-  pass "dsh: $(dsh --version 2>/dev/null | head -1)"
+  dshv=$(dsh --version 2>/dev/null | head -1 | awk '{print $1}' | sed 's/^v//')
+  if [ -n "$dshv" ]; then
+    case "$dshv" in
+      0.2.*|0.1.7*) pass "dsh: $dshv (within 0.1.7..<0.3.0)" ;;
+      *) bad "dsh: $dshv outside supported 0.1.7..<0.3.0" ;;
+    esac
+  else
+    bad "dsh: could not read version"
+  fi
 else
   bad "dsh not found on PATH"
 fi
@@ -72,10 +80,50 @@ done
 
 cache="$HOME/.dsh/doubao-models-http.json"
 if [ -f "$cache" ]; then
-  n=$(grep -o '"key"' "$cache" 2>/dev/null | wc -l | tr -d ' ')
-  pass "live model cache: $n entries"
+  if command -v python3 >/dev/null 2>&1; then
+    n=$(python3 -c "import json,sys; print(len(json.load(open(sys.argv[1])).get('entries', [])))" "$cache" 2>/dev/null || true)
+  else
+    n=$(grep -o '"key"' "$cache" 2>/dev/null | wc -l | tr -d ' ')
+  fi
+  if [ -n "${n:-}" ] && [ "$n" -gt 0 ]; then
+    pass "live model cache: $n entries"
+  else
+    warn "live model cache exists but has 0 entries (run a TUI login/refresh)"
+  fi
 else
   warn "live model cache missing: ~/.dsh/doubao-models-http.json"
+fi
+
+port=$(bash "$HERE/find-plugin-port.sh" 2>/dev/null | head -1 || true)
+if [ -n "$port" ]; then
+  if curl -s -m 2 "http://127.0.0.1:$port/plugins/dsh-connect-doubao-plus/auth" 2>/dev/null | grep -qE '"signedIn": ?true'; then
+    pass "plugin login: signedIn true (port $port)"
+  else
+    bad "plugin login: signedIn is not true (port $port)"
+  fi
+
+  if command -v python3 >/dev/null 2>&1; then
+    diff_out=$(bash "$HERE/catalog-diff.sh" 2>&1)
+    diff_rc=$?
+    case "$diff_rc" in
+      0)
+        case "$diff_out" in
+          *SKIP*) warn "dsh-tui catalog parity skipped" ;;
+          *) pass "TUI and Orca Doubao catalog parity" ;;
+        esac
+        ;;
+      3)
+        bad "TUI and Orca Doubao catalog mismatch"
+        printf '%s\n' "$diff_out" | tail -5
+        ;;
+      *)
+        bad "catalog-diff.sh could not compare catalogs"
+        printf '%s\n' "$diff_out" | tail -5
+        ;;
+    esac
+  fi
+else
+  warn "dsh-tui not running; login/catalog parity checks skipped"
 fi
 
 if [ "$fail" -ne 0 ]; then

@@ -1,6 +1,6 @@
 # 升级与回滚
 
-升级分三类：插件升级、DSH 升级、Orca 升级。三类都要先备份、先预检，再改；改完按 Gate 验证，失败就回滚。
+升级分三类：插件升级、DSH 升级、Orca 升级。三类都要先备份、先预检，再改；改完按 Gate 验证，失败就回滚。实测版本和兼容范围见 `versions.md`；npm 与 Release 可能不同步，以 Release 和你验证过的版本为准。
 
 ## 升级前预检
 
@@ -37,7 +37,7 @@ orca agent models --agent dsh --json
 - DSH 兼容范围（peer 依赖，通常 `>=0.1.7-rc.1 <0.3.0-0`）。
 - 是否要求新的 DSH / Orca。
 
-不满足兼容范围就停，不要硬装。
+不满足兼容范围就停，不要硬装。跨越主版本（例如 0.24.1 → 1.x）时，本 Skill 没有验证过，先按预检和小范围试用。
 
 ### 2. 下载并校验
 
@@ -66,7 +66,7 @@ dsh plugin --profile acp add ~/.dsh/vendor/dsh-connect-doubao-plus-<NEW_VERSION>
 ### 4. 重启并验证
 
 - TUI：`/exit` 后重开 `dsh-tui .`；`/model` 选豆包并收到回复。
-- Orca 聊天：关掉所有 dsh 聊天标签，确认没有 acp 进程，再新开聊天。
+- Orca 聊天：按 `catalog-lifecycle.md` 关掉所有 dsh 聊天标签、确认没有 acp 进程，再新开聊天。
 
 ```bash
 bash scripts/catalog-diff.sh

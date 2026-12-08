@@ -16,7 +16,7 @@
 - `SKILL.md` 只放操作路由、共享预检、硬约束、Gate 和汇报格式，控制在 500 行以内。
 - 具体流程放一层 `references/`：install、diagnose、maintain、upgrade、uninstall、security、architecture、troubleshooting、decisions。
 - 只读检查放 `scripts/`；破坏性操作仍然用明确命令 + 人工确认，不写成自动脚本。
-- `evals/scenarios.md` 覆盖触发和流程。
+- `evals/evals.json` 覆盖触发和流程。
 
 ### 备选方案
 
@@ -63,3 +63,8 @@
 - 接入依赖 DSH profile 和 ACP 进程生命周期；升级/重启要按 `maintain.md` 做。
 - 工具调用是提示词模拟，不承诺原生 function calling。
 - 豆包菜单或协议变化时，插件可能失效；需要跟踪上游 Release。
+
+## 范围外
+
+- 第三方诊断工具（`dsh-doctor`、`dsh-composition-doctor`）不在本 Skill 范围。用户明确要求时，先读源码/说明，单独评估，不默认执行。
+- 从零写一个 provider、ACP 客户端或反代网关，不在本 Skill 范围；只在 ADR-0002 里作为备选方案说明。

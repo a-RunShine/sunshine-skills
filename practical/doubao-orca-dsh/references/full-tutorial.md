@@ -1,3 +1,5 @@
+> 这是给人看的长文教程，可能滞后；操作以 `SKILL.md` 和 `references/` 为准。
+
 # 把豆包接入 Orca + DSH TUI（对外版）
 
 > 写给想在自己的 Mac 上复现的人。
@@ -78,7 +80,7 @@ shasum -a 256 ~/.dsh/vendor/dsh-connect-doubao-plus-0.24.1.tgz
 # f1146cbe2511c31f59e0e7b68b40e28d8876c33ef7f3a842ec309157b833f161
 ```
 
-建议用 Release 的 tarball，不要用 npm 上的旧版本；npm 会落后。
+建议用 Release 的 tarball；npm 与 Release 可能不同步，以 Release 和你验证过的版本为准。
 
 ## 第三步：装进终端 profile
 

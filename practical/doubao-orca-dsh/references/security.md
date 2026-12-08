@@ -17,13 +17,31 @@
 
 ## 凭据
 
-本机凭据包括：
+本机凭据包括（这里是权威清单，其他文件只引用）：
 
 - `~/.dsh/doubao-credentials-browser.dpapi`
 - `~/.dsh/doubao-credentials.key`
 - `~/.dsh/doubao-browser-profile/`
 - `~/.dsh/doubao-accounts.json`（账号信息）
+- `~/.dsh/doubao-activity.json`
+- `~/.dsh/doubao-models-http.json`
 - `~/.dsh/doubao-browser-fingerprint.json`
+- `~/.dsh/doubao-conversation-bindings.json`
+
+清理凭据（仅卸载时，不可逆；先向用户确认）：
+
+```bash
+rm ~/.dsh/doubao-credentials-browser.dpapi
+rm ~/.dsh/doubao-credentials.key
+rm -rf ~/.dsh/doubao-browser-profile
+rm ~/.dsh/doubao-accounts.json
+rm ~/.dsh/doubao-activity.json
+rm ~/.dsh/doubao-models-http.json
+rm ~/.dsh/doubao-browser-fingerprint.json
+rm ~/.dsh/doubao-conversation-bindings.json
+```
+
+删了要重新扫码登录；聊天记录和额度不会恢复。
 
 规则：
 

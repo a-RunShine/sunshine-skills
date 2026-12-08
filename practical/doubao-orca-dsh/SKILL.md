@@ -1,13 +1,13 @@
 ---
 name: doubao-orca-dsh
-description: Operate and maintain a Doubao account connected to Orca through DSH. Use when the user asks to install or reinstall dsh-connect-doubao-plus, diagnose missing or stale Doubao models in Orca or the DSH TUI, explain why the TUI and chat model lists differ, set the default Doubao model, refresh the chat model catalog, check login/quota/risk control, upgrade or roll back versions, uninstall the integration, or review its security boundaries.
+description: Operate and maintain a Doubao account connected to Orca through DSH: install, diagnose, maintain, upgrade, uninstall, and secure the dsh-connect-doubao-plus integration. Use when the user mentions 豆包接入 Orca / DSH TUI, Doubao model catalog problems (missing, stale, or different between TUI and chat), the default Doubao model, login/quota/risk control, version upgrades or rollbacks, or uninstalling the integration.
 argument-hint: "[install|diagnose|maintain|upgrade|uninstall|security]"
 allowed-tools: Bash, Read, Write, AskUserQuestion
 ---
 
 # 豆包接入 Orca + DSH（运维入口）
 
-把豆包账号通过 `dsh-connect-doubao-plus` 接入 DSH，覆盖 Orca 的 DSH 终端（`dsh-tui` profile）和 DSH 聊天（`acp` profile）。这个 Skill 同时负责安装、诊断、维护、升级、卸载和安全边界。
+把豆包账号通过 `dsh-connect-doubao-plus` 接入 DSH，覆盖 Orca 的 DSH 终端（`dsh-tui` profile）和 DSH 聊天（`acp` profile）。两条路径各有 profile 和 Gate，不要混用。
 
 ## 先确认
 
@@ -28,7 +28,7 @@ allowed-tools: Bash, Read, Write, AskUserQuestion
 | 用户意图 | 操作 | 读这个 |
 |---|---|---|
 | 首次安装、重装、把豆包接进 Orca / DSH TUI | 安装 | `references/install.md` |
-| 不工作、模型缺失、TUI 与聊天数量不一致、登录/风控/额度/工具调用异常 | 诊断 | `references/diagnose.md`；细节查 `references/troubleshooting.md` |
+| 不工作、模型缺失、TUI 与聊天数量不一致、登录/风控/额度/工具调用异常 | 诊断 | `references/diagnose.md`；目录问题查 `references/catalog-lifecycle.md`；细节查 `references/troubleshooting.md` |
 | 刷新模型目录、重启聊天侧、备份、日志、凭据过期、日常体检 | 维护 | `references/maintain.md` |
 | 升级插件 / DSH / Orca，兼容性检查，回滚 | 升级 | `references/upgrade.md` |
 | 卸载、清理 profile、桌面旧插件、凭据 | 卸载 | `references/uninstall.md` |
@@ -47,6 +47,8 @@ allowed-tools: Bash, Read, Write, AskUserQuestion
 
 本文件里的 `scripts/…` 和 `references/…` 都相对于这个 Skill 的目录。执行命令前先 `cd` 到 Skill 目录，或把这些相对路径替换成 Skill 目录的绝对路径。
 
+脚本默认用 PATH 里的 `orca`；Orca 自己拉起 agent 时可能设置 `ORCA_CLI_COMMAND`，脚本会优先用它。实测版本见 `references/versions.md`。
+
 ## 共享预检
 
 只读，先跑：
@@ -55,7 +57,7 @@ allowed-tools: Bash, Read, Write, AskUserQuestion
 bash scripts/preflight.sh
 ```
 
-它会检查：`dsh` / `dsh-tui` 版本、`dsh-tui` profile、Orca runtime、浏览器、Orca 是否识别 `dsh`、实时模型缓存条数。
+它会检查：`dsh` / `dsh-tui` 版本及支持范围、profile、Orca runtime、浏览器、Orca 是否识别 `dsh`、实时模型缓存条数；TUI 在运行时还会检查登录态和 TUI/Orca 目录一致性。
 
 需要对比 TUI 与聊天目录时：
 
@@ -78,16 +80,7 @@ bash scripts/catalog-diff.sh
 - 不在验证到真实回复之前报告成功；每个操作的 Gate 写在对应参考文件里。
 - 工具调用是提示词模拟，不按原生 function calling 做承诺。
 
-## 操作摘要与 Gate
-
-| 操作 | 完成条件（Gate） |
-|---|---|
-| 安装 | `dsh-tui` 的 `/model` 能看到豆包并收到真实回复；`orca agent models --agent dsh` 有 `["doubao", ...]`；Orca 聊天收到真实回复 |
-| 诊断 | 找到根因，附证据（进程启动时间、目录数量、日志、错误码）；给出修复方案；未确认前不改配置 |
-| 维护 | 预检通过；登录 `signedIn:true`；TUI 与 Orca 目录数量符合预期；必要时 `probe` 返回 `ok:true` |
-| 升级 | 新版本在 TUI 和 Orca 聊天各收到真实回复；旧版本回滚路径已验证 |
-| 卸载 | 两个 profile 都没有插件；没有残留 acp 进程；桌面旧插件由人卸载；用户确认后再清凭据 |
-| 安全 | 无密钥/端口暴露；权限最小化；用户已知悉非官方接口风险 |
+每个操作的完成条件写在对应参考文件的 Gate 一节；不要在没验证前宣布完成。
 
 ## 汇报格式
 
@@ -99,17 +92,4 @@ bash scripts/catalog-diff.sh
 
 没有收到真实 assistant 回复时，不报告“接入成功”。
 
-## 参考文件
-
-- `references/install.md`：首次安装/重装，含两个 profile 和默认模型。
-- `references/diagnose.md`：症状 → 证据 → 根因 → 修复，含 TUI/聊天目录不一致。
-- `references/troubleshooting.md`：详细失败分支、错误码、恢复步骤。
-- `references/maintain.md`：刷新、重启、备份、日志、额度、凭据、清理。
-- `references/upgrade.md`：插件/DSH/Orca 升级、兼容性、回滚。
-- `references/uninstall.md`：两个 profile、桌面旧插件、凭据清理。
-- `references/security.md`：密钥、端口、权限、ToS、工具模拟。
-- `references/architecture.md`：ACP、profile、bundle、模型目录生命周期、术语。
-- `references/decisions.md`：单 Skill + 分支参考的取舍，ACP 与独立反代的取舍。
-- `references/full-tutorial.md`：完整中文教程，适合给人看。
-- `scripts/`：只读检查、端口查找、目录对比、profile 备份。
-- `evals/scenarios.md`：触发与流程评估场景。
+参考文件都在 `references/`，按上表进入。`references/versions.md` 记录实测版本和兼容范围；`evals/evals.json` 是评估场景。

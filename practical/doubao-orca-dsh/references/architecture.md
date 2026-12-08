@@ -52,23 +52,9 @@ ACP（Agent Client Protocol）是客户端和 agent 之间的协议，JSON-RPC 2
 
 ## 模型目录生命周期
 
-插件有两类模型来源：
+TUI 的 `/model` 读实时菜单缓存 `~/.dsh/doubao-models-http.json`；Orca 聊天读 `acp` 进程启动时注册的模型列表。进程启动后不自动重读，所以两边可能不一致。
 
-1. **内置模型**：约 6 个基础项（快速、2.1 Turbo、2.1 Lite、2.1 Pro、自动、生图）。
-2. **实时菜单**：豆包客户端的线上菜单，包含 `person-*` 第三方模型（DeepSeek、GLM、Kimi、Qwen、MiMo、MiniMax、Step 等）。
-
-实时菜单缓存在：
-
-`~/.dsh/doubao-models-http.json`
-
-结构大致是 `{ fetchedAt, entries: [...] }`。TUI 的 `/model` 选择器读这份实时目录；Orca 聊天读的是 acp 进程启动时注册的那份列表。
-
-因此会出现：
-
-- TUI 有 21 个豆包模型（实时目录 + 生图别名）。
-- Orca 聊天只有 6 个（acp 进程启动早，缓存了内置列表）。
-
-判断方法：比较 `fetchedAt` 和 acp 进程的启动时间；用 `scripts/catalog-diff.sh` 对比数量。修复：重启聊天侧，让新进程重读目录。
+完整原理、证据、修复和“重启后仍过期”的分支见 `catalog-lifecycle.md`；快速对比用 `scripts/catalog-diff.sh`。
 
 ## 默认模型优先级
 
@@ -97,7 +83,8 @@ Orca 聊天的模型由 Orca 的模型选择器或 `agent launch --model` 决定
 
 原版 `Wahwayhale/dsh-connect-doubao` 只支持 Windows（登录态用 DPAPI 封存）。macOS 用 `Chsw-CC/dsh-connect-doubao-plus`，它把凭据封存换成 AES-256-GCM（Windows 仍用 DPAPI），并支持 macOS / Linux。
 
+注意：fork 声明支持 macOS/Linux，不等于本 Skill 已在所有平台验证；本 Skill 只在 macOS 上实测。
+
 ## 为什么不用另外两条路
 
-1. **原版插件**：只支持 Windows。
-2. **独立反代网关**（如 `doubao2api`、`doubaowork2api`、`dsweb-proxy`）：可以把豆包包装成 OpenAI/Anthropic 接口接进 OpenCode，但豆包没有原生工具调用，工具是提示词模拟；`doubao2api` 的 Anthropic 接口明确不支持 `tool_use`，所以 Claude Code 用不了。比 DSH 插件多一层维护，编程 agent 稳定性更差。
+见 `decisions.md` 的 ADR-0002：DSH 插件 vs 独立反代网关的取舍。

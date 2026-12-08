@@ -62,20 +62,9 @@ dsh plugin --profile desktop list
 
 ## Step 5：清理凭据（可选，不可逆）
 
-只有用户明确要求才做：
+只有用户明确要求才做。完整清单和命令见 `security.md` 的「凭据」一节；执行前说明这些文件删了要重新扫码登录，聊天记录和额度不会恢复。
 
-```bash
-rm ~/.dsh/doubao-credentials-browser.dpapi
-rm ~/.dsh/doubao-credentials.key
-rm -rf ~/.dsh/doubao-browser-profile
-rm ~/.dsh/doubao-accounts.json
-rm ~/.dsh/doubao-activity.json
-rm ~/.dsh/doubao-models-http.json
-rm ~/.dsh/doubao-browser-fingerprint.json
-rm ~/.dsh/doubao-conversation-bindings.json
-```
-
-**Gate：** 用户明确确认要删；删之前说明这些文件删了要重新扫码登录，且聊天记录/额度不会恢复。
+**Gate：** 用户明确确认；按 `security.md` 的命令执行。
 
 ## Step 6：清理安装包和备份（可选）
 

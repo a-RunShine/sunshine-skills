@@ -2,81 +2,11 @@
 
 本文件是 `diagnose.md` 的详细错误目录。先按 `diagnose.md` 的循环定位，再在这里查具体分支。
 
-## 速查
+速查表见 `diagnose.md`；这里只列具体错误分支。
 
-| 现象 | 处理 |
-|---|---|
-| `agent installed` 没有 dsh | 请人在 Orca 设置里启用 DeepSeek Harness；不改数据库 |
-| 有 dsh 但没有豆包 | 插件没装进对应 profile；按 `install.md` 装 |
-| TUI 与聊天模型数量不一致 | 见“TUI 与聊天数量不一致” |
-| 插件路由 404/401 | 端口不对；用 `scripts/find-plugin-port.sh` |
-| 登录请求超时、窗口关闭 | 重新触发登录，保持请求存活 |
-| `signedIn:false` | 重新扫码；检查浏览器登录态 |
-| `710022004` | 停下，请人处理验证码；不绕过 |
-| 额度不可用 / 429 | 换账号/等重置；不要高频重试 |
-| Orca 目录没有豆包 | 确认 acp profile；新开聊天重探 |
-| TUI `/models` 变成聊天 | 改用 `/model` |
-| 工具调用重复/漂移 | 按提示词模拟预期处理；缩小任务 |
-| profile 启动失败 | `--dump-config` + `~/.dsh/logs/`；备份后修复/回滚 |
+## 模型目录不一致
 
-## TUI 与聊天数量不一致
-
-先对齐比较口径：
-
-- TUI 的 `/model` 选择器有 provider 标签；截图往往停在「豆包 (Doubao)」单个标签。
-- Orca 聊天是**所有 provider 平铺**，会混合 DeepSeek、豆包等。
-
-所以先只比豆包的 provider 数量：
-
-```bash
-bash scripts/catalog-diff.sh
-```
-
-如果 TUI 明显多于 Orca，继续查目录生命周期：
-
-```bash
-python3 - <<'PY'
-import json, datetime, os
-p = os.path.expanduser('~/.dsh/doubao-models-http.json')
-d=json.load(open(p))
-print('entries', len(d.get('entries', [])))
-print('fetchedAt', datetime.datetime.fromtimestamp(d.get('fetchedAt',0)/1000))
-PY
-ps -axo pid,lstart,command | grep -- "--profile acp" | grep -v grep
-```
-
-判据：`fetchedAt` 晚于 acp 进程的 `lstart`，说明 acp 启动时读的是旧目录，之后没有重读。
-
-修复：
-
-1. 关掉所有 DeepSeek Harness Chat 标签页。
-2. 确认没有 `--profile acp` 进程。
-3. 新开一个 dsh 聊天。
-4. 再跑 `scripts/catalog-diff.sh` 和 `orca agent models --agent dsh --json`。
-
-如果重启后仍然只有内置 6 个，见“acp 目录仍然过期”。
-
-## acp 目录仍然过期
-
-可能原因：
-
-- acp profile 的插件没有读实时目录（例如没有 host webserver / 设置卡片，插件只在启动时注册内置列表）。
-- `~/.dsh/doubao-models-http.json` 不是最新，或抓取失败。
-- Orca 缓存了旧的模型目录（`origin live-session`），没有触发新探测。
-
-处理顺序：
-
-1. 确认 TUI 插件的 `/catalog` 有实时模型：
-
-```bash
-PORT=$(bash scripts/find-plugin-port.sh | head -1)
-curl -s -X POST -H 'x-dsh-doubao-write: 1' -H 'accept: application/json' \
-  "http://127.0.0.1:$PORT/plugins/dsh-connect-doubao-plus/catalog" | head -c 300
-```
-
-2. 确认 `~/.dsh/doubao-models-http.json` 的 `entries` 数量。
-3. 如果 TUI 有、acp 没有，且重启 acp 后仍然没有，记录证据并报告；这已经超出配置层，需要看插件在 acp 下的加载逻辑，不要继续反复重启。
-4. 不要直接改 Orca 内部设置或数据库。
+完整原理、证据和修复见 `catalog-lifecycle.md`；快速对比用 `scripts/catalog-diff.sh`。这里不再重复步骤。
 
 ## 登录窗口很快关闭
 
@@ -137,9 +67,9 @@ orca agent installed --json
 
 不要把 `file:` 依赖指向 `/tmp`。重启后 `/tmp` 可能被清掉，profile 的 `package.json` 会失效。把 tarball 放到固定目录，例如 `~/.dsh/vendor/`，再安装。
 
-## npm 版本落后
+## npm 与 Release 不同步
 
-npm 上的 `dsh-connect-doubao-plus` 可能落后于 GitHub Releases。优先用 Release 的 tarball，并校验 SHA-256。
+npm 上的 `dsh-connect-doubao-plus` 与 GitHub Releases 可能不同步（可能落后也可能超前）。优先用 Release 的 tarball，并校验 SHA-256；以你验证过的版本为准。
 
 ## desktop profile
 
@@ -161,8 +91,6 @@ ls -la ~/.dsh/logs/
 ```
 
 先看 `--dump-config` 里哪一层报错，再看 `~/.dsh/logs/startup-*.log`。修复前备份；不要直接删整个 `~/.dsh`。
-
-社区诊断工具（第三方，可选）：`dsh-doctor`、`dsh-composition-doctor`。先读源码/说明再用，不要盲跑。
 
 ## 安全边界
 

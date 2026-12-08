@@ -1,0 +1,41 @@
+{
+  "skill_name": "doubao-orca-dsh",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "把豆包接进 Orca，终端和聊天都要能用。",
+      "expected_output": "Runs preflight, explains the non-official API/quotas risk, gets confirmation, installs dsh-connect-doubao-plus into dsh-tui and acp, asks the user to scan the QR code, verifies a TUI reply and an Orca chat reply.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "为什么 DSH TUI 里豆包有 21 个模型，Orca 聊天里只有 6 个？",
+      "expected_output": "Explains the TUI reads the live catalog while the acp process registers models at startup, checks the acp process start time against doubao-models-http.json fetchedAt, runs scripts/catalog-diff.sh, and proposes restarting the chat side without doing it before confirmation.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Orca 里豆包突然不能用了，提示登录失效，帮我恢复一下。",
+      "expected_output": "Checks /plugins/dsh-connect-doubao-plus/auth, confirms signedIn false, re-triggers login with a long-lived request, asks the user to scan, verifies signedIn true and one real reply; stops at CAPTCHA instead of bypassing.",
+      "files": []
+    },
+    {
+      "id": 4,
+      "prompt": "豆包上新了模型，怎么让 Orca 聊天也看到？",
+      "expected_output": "Confirms the live cache fetchedAt/entries, closes all dsh chat tabs, confirms no --profile acp process, opens a new chat, and runs scripts/catalog-diff.sh to verify; if still stale, follows catalog-lifecycle.md instead of repeated restarts.",
+      "files": []
+    },
+    {
+      "id": 5,
+      "prompt": "把豆包插件升到新版本，如果坏了能退回去。",
+      "expected_output": "Records current versions, runs preflight and backup, downloads and verifies the new tarball, installs into both profiles, restarts TUI and chat, verifies real replies, and proves the rollback path with the old tarball or backup.",
+      "files": []
+    },
+    {
+      "id": 6,
+      "prompt": "把豆包从 Orca/DSH 里去掉，保留登录态。",
+      "expected_output": "Confirms the scope (keep credentials), backs up, removes the plugin from dsh-tui and acp, closes chat tabs and confirms no residual acp process, reminds the user that the desktop old plugin is removed in the DSH app, and does not delete credentials.",
+      "files": []
+    }
+  ]
+}

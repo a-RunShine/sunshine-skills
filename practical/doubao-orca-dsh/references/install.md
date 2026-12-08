@@ -2,6 +2,8 @@
 
 适用：macOS，Orca 已安装，DSH 已安装，豆包账号有可用额度。非官方接入，先按 `SKILL.md` 的“先确认”取得用户同意。
 
+本文件是 macOS + Orca 的实测路径；Linux/Windows 的 DSH 侧可能可用，但 Orca 聊天和插件行为未验证。实测版本见 `versions.md`。
+
 ## 目标
 
 - `dsh-tui` profile 出现「豆包（Doubao）」provider。
@@ -45,7 +47,7 @@ shasum -a 256 ~/.dsh/vendor/dsh-connect-doubao-plus-<VERSION>.tgz
 
 **Gate：** SHA-256 与 Release 资产页的 digest 一致。
 
-下载失败就报告；不要退回到 npm 的旧版本。
+下载失败就报告；不要退回到 npm 上的未验证版本。npm 与 GitHub Release 可能不同步（可能落后也可能超前），以 Release tarball 和你验证过的版本为准。
 
 ## Step 2：备份 profile
 
@@ -53,7 +55,7 @@ shasum -a 256 ~/.dsh/vendor/dsh-connect-doubao-plus-<VERSION>.tgz
 bash scripts/backup-profile.sh
 ```
 
-**Gate：** 输出目录里有 `dsh-tui` 和 `acp` 的 `package.json`、`pnpm-lock.yaml`、`cordis.patch.yml`（存在才备份）。
+**Gate：** `dsh-tui` 的备份文件必须存在；`acp` 存在则一并备份（首次安装时 `acp` 可能还没初始化）。
 
 ## Step 3：安装到 dsh-tui
 
@@ -198,7 +200,7 @@ acp profile 没有 Web 设置卡片；只要求 provider 注册成功，不要�
 2. 新开一个 dsh 会话，让 Orca 重新探测。
 3. 仍没有就报告，不要改 Orca 内部设置。
 
-注意：第一次启动的 acp 进程只加载当时能读到的模型目录。实时菜单更新后，需要重启聊天侧才能看到新模型，见 `maintain.md`。
+注意：第一次启动的 acp 进程只加载当时能读到的模型目录。实时菜单更新后，需要重启聊天侧才能看到新模型，见 `catalog-lifecycle.md`。
 
 ## Step 11：在 Orca 聊天里验证
 
@@ -212,6 +214,32 @@ acp profile 没有 Web 设置卡片；只要求 provider 注册成功，不要�
 **Gate：** `agent read` 里有 assistant 的回复文本，且 `state` 为 `done`。
 
 model id 是 JSON 数组字符串，必须原样引用。
+
+## 重装
+
+已经装过、但依赖或 profile 状态乱了时，走一次干净重装：
+
+1. 记录当前版本并备份：
+
+```bash
+dsh plugin --profile dsh-tui list
+dsh plugin --profile acp list
+bash scripts/backup-profile.sh
+```
+
+2. 关掉 TUI 和所有 dsh 聊天标签，确认没有 `--profile acp` 进程。
+3. 从两个 profile 移除：
+
+```bash
+dsh plugin --profile dsh-tui remove dsh-connect-doubao-plus
+dsh plugin --profile acp remove dsh-connect-doubao-plus
+```
+
+4. 确认两个 `package.json` 的 `dsh.profile.bundles` 里都没有插件。
+5. 按 Step 3 / Step 8 重新安装；然后重启 TUI 和聊天侧。
+6. 按 Step 10 / Step 11 验证目录和真实回复。
+
+只换版本、依赖没有坏时，也可以直接 `add` 新 tarball 覆盖；但先备份。不要删除 `~/.dsh/doubao-*` 登录态，除非用户明确要求重新登录。
 
 ## 完成
 
