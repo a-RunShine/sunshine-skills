@@ -37,6 +37,10 @@ bash scripts/catalog-diff.sh
 - Orca 聊天：关掉所有 dsh 聊天标签 → 确认没有 `--profile acp` 进程 → 新开聊天 → 用 `scripts/catalog-diff.sh` 对比。
 - 只在需要时重启相关聊天标签；缓存文件本身不会让聊天侧自动更新。
 
+### 新模型首次使用
+
+目录刷新后，新的 `person-*` 模型可能是 `effortsKnown:false`，聊天不显示推理强度控件。让用户在已有聊天里切走再切回、新开该模型聊天，或确认后用 `--effort` 启动；不要批量自动确认。细节见 `catalog-lifecycle.md` 的“推理强度档位发现”。
+
 ## 登录态
 
 ```bash

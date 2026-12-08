@@ -1,6 +1,6 @@
 ---
 name: doubao-orca-dsh
-description: Operate and maintain a Doubao account connected to Orca through DSH: install, diagnose, maintain, upgrade, uninstall, and secure the dsh-connect-doubao-plus integration. Use when the user mentions 豆包接入 Orca / DSH TUI, Doubao model catalog problems (missing, stale, or different between TUI and chat), the default Doubao model, login/quota/risk control, version upgrades or rollbacks, or uninstalling the integration.
+description: Operate and maintain a Doubao account connected to Orca through DSH: install, diagnose, maintain, upgrade, uninstall, and secure the dsh-connect-doubao-plus integration. Use when the user mentions 豆包接入 Orca / DSH TUI, Doubao model catalog problems (missing, stale, or different between TUI and chat), a missing reasoning-effort control for a model, the default Doubao model, login/quota/risk control, version upgrades or rollbacks, or uninstalling the integration.
 argument-hint: "[install|diagnose|maintain|upgrade|uninstall|security]"
 allowed-tools: Bash, Read, Write, AskUserQuestion
 ---
@@ -28,7 +28,7 @@ allowed-tools: Bash, Read, Write, AskUserQuestion
 | 用户意图 | 操作 | 读这个 |
 |---|---|---|
 | 首次安装、重装、把豆包接进 Orca / DSH TUI | 安装 | `references/install.md` |
-| 不工作、模型缺失、TUI 与聊天数量不一致、登录/风控/额度/工具调用异常 | 诊断 | `references/diagnose.md`；目录问题查 `references/catalog-lifecycle.md`；细节查 `references/troubleshooting.md` |
+| 不工作、模型缺失、TUI 与聊天数量不一致、推理强度控件不显示、登录/风控/额度/工具调用异常 | 诊断 | `references/diagnose.md`；目录/档位问题查 `references/catalog-lifecycle.md`；细节查 `references/troubleshooting.md` |
 | 刷新模型目录、重启聊天侧、备份、日志、凭据过期、日常体检 | 维护 | `references/maintain.md` |
 | 升级插件 / DSH / Orca，兼容性检查，回滚 | 升级 | `references/upgrade.md` |
 | 卸载、清理 profile、桌面旧插件、凭据 | 卸载 | `references/uninstall.md` |

@@ -18,6 +18,7 @@
 | 有 dsh 但没有豆包 | `dsh --dump-config --profile acp \| grep doubao` | 插件没装进 acp profile | 按 `install.md` 装进 acp |
 | TUI 有豆包，Orca 聊天没有 | `scripts/catalog-diff.sh` | acp 进程启动早，缓存旧目录 | 见 `catalog-lifecycle.md` |
 | TUI 和聊天数量不一样 | `scripts/catalog-diff.sh` | 可能是单 provider 标签 vs 全 provider 平铺；也可能是目录过期 | 见 `catalog-lifecycle.md` |
+| 聊天里没有推理强度控件 | `scripts/effort-check.sh` | 新模型 `effortsKnown:false`，Orca 未确认档位 | 见 `catalog-lifecycle.md` 的“推理强度档位发现” |
 | 登录失败 / `signedIn:false` | `curl .../auth` | 登录态过期、浏览器没登录成功 | 重新扫码 |
 | 扫码窗口很快关闭 | 登录请求的 curl | 请求超时导致窗口关闭 | 重新触发，保持请求存活 |
 | `710022004` | 登录/对话响应 | 风控或验证码 | 停下，请人处理；不绕过 |
@@ -39,6 +40,16 @@ bash scripts/catalog-diff.sh
 
 - 两边模型 key 不一致，且 acp 进程启动早于 `~/.dsh/doubao-models-http.json` 的 `fetchedAt`：重启聊天侧。
 - 重启后仍不一致：按 `catalog-lifecycle.md` 的“重启后仍然过期”查，不要反复重启。
+
+### 推理强度控件不显示
+
+先跑：
+
+```bash
+bash scripts/effort-check.sh
+```
+
+`effortsKnown:false` 的模型是 Orca 还没确认档位，不是模型不支持。让用户在已有聊天里切走再切回、新开该模型聊天，或确认后用 `--effort` 启动；不要自动批量确认。细节见 `catalog-lifecycle.md` 的“推理强度档位发现”。
 
 ## 其他常见问题
 

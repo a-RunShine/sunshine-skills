@@ -89,8 +89,54 @@ orca agent models --agent dsh --json
 
 TUI 的默认模型由 `~/.dsh-tui/model.json` 决定（`/model` 的持久选择），优先于 profile 里的 `provider`/`model` 对。Orca 聊天不读这个文件；聊天模型由 Orca 的模型选择器或 `agent launch --model` 决定。
 
+## 推理强度档位发现
+
+Orca 聊天对每个模型**单独确认**推理强度档位。`effortsKnown: false` 表示还没确认；这时聊天界面不画推理强度控件，但不等于模型不支持。`efforts: []` 且 `effortsKnown` 不是 `false` 的模型（例如豆包快速）可能本身就不支持推理，不显示控件是预期行为。`scripts/effort-check.sh` 只把 `effortsKnown:false` 算作未确认。
+
+DSH 和插件本身知道档位；只是 Orca 还没向它确认过。TUI 的 `/model` 直接读插件菜单，所以 TUI 一直有中文档位（低 / 中 / 高 / 极高 / 最高）；聊天侧是英文（Low / Medium / High / Xhigh / Max），同一套映射。
+
+证据：
+
+```bash
+orca agent models --agent dsh --json > /tmp/orca-dsh-models.json
+python3 - <<'PY'
+import json
+d = json.load(open('/tmp/orca-dsh-models.json'))["result"]
+for m in d["models"]:
+    if str(m.get("id", "")).startswith('["doubao"'):
+        print(m.get("label"), "efforts=", [e.get("value") for e in (m.get("efforts") or [])],
+              "known=", m.get("effortsKnown"))
+PY
+```
+
+或直接：
+
+```bash
+bash scripts/effort-check.sh
+```
+
+确认方法（先向用户确认，不自动执行）：
+
+1. 在已有聊天里把模型切走，再切回来。
+2. 新开一个该模型的聊天。
+3. 需要确定性的 CLI 方式时，用 `--effort` 启动一个该模型的会话（不带 prompt）：
+
+```bash
+orca agent launch --agent dsh --surface chat \
+  --model '["doubao","<MODEL_KEY>"]' --effort low --json
+```
+
+确认后，该模型的 `efforts` 会变成 `[default, off, minimal, low, medium, high, xhigh, max]` 之类的列表，`effortsKnown` 不再是 `false`。
+
+注意：
+
+- 不保证“不发消息就零消耗”，以实际用量为准。
+- 不要批量替所有模型确认；只处理用户要用的模型。
+- 旧的内置模型通常早就确认过；新加的 `person-*` 才容易遇到。
+
 ## 维护建议
 
 - 豆包菜单更新后：先确认缓存 `fetchedAt`，再重启聊天侧，不要只改文件。
 - 只重启相关聊天标签；不要为了刷新目录重启整个 Orca。
 - 如果 `catalog-diff.sh` 显示缺失，先看 acp 进程启动时间；不要直接判断“插件坏了”。
+- 新模型首次使用：先看 `effortsKnown` 是否为 `false`；`false` 时聊天不显示推理强度，见上一节。

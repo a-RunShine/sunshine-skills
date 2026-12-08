@@ -250,6 +250,9 @@ orca agent read <session-id> --json
 **怎么让它默认就用这个模型**
 在 TUI 里用 `/model` 选一次，选择会写进 `~/.dsh-tui/model.json`，以后启动和 `/new` 都用它。Orca 的 dsh 终端「参数」留空即可，不要填 `--model`；Orca 聊天不走这个文件。
 
+**聊天里没有推理强度控件**
+新模型（`person-*`）的 `effortsKnown` 可能是 `false`，表示 Orca 还没确认档位，不是模型不支持。在已有聊天里把模型切走再切回、新开该模型聊天，或确认后用 `--effort` 启动；不保证零消耗，以实际用量为准。
+
 **工具调用稳不稳**
 豆包没有原生 function calling，插件用提示词模拟：把工具清单写进提示词，再解析回 `tool_calls`。聊天、问答、读文件相对稳；自动改代码可能重复调用或格式漂移，先拿小任务试。
 

@@ -126,6 +126,20 @@ else
   warn "dsh-tui not running; login/catalog parity checks skipped"
 fi
 
+if command -v "$ORCA" >/dev/null 2>&1; then
+  effort_out=$(bash "$HERE/effort-check.sh" 2>&1)
+  effort_rc=$?
+  case "$effort_rc" in
+    0) pass "Doubao effort metadata confirmed" ;;
+    3)
+      warn "some Doubao models have unconfirmed reasoning efforts"
+      printf '%s\n' "$effort_out" | head -1
+      printf 'Run scripts/effort-check.sh for the model list.\n'
+      ;;
+    *) warn "effort-check.sh could not read the catalog" ;;
+  esac
+fi
+
 if [ "$fail" -ne 0 ]; then
   printf '\nPreflight failed. Fix FAIL items before install/upgrade.\n'
   exit 1
