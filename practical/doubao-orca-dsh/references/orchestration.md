@@ -80,7 +80,15 @@ bash scripts/start-dsh-worker.sh --task-title "pwd 验证" \
   --spec "运行 pwd 并报告当前目录。只执行只读命令，不要修改任何文件；把输出原样贴回来。"
 ```
 
-脚本会启动 worker；如果回执是 `terminal`，自动补一条“开始执行”；如果是 `structured`，不补。
+脚本会启动 worker，等待 TUI 就绪后再补一条“开始执行”；如果 4 秒后 worker 仍是 idle，会再按一次 Enter。Chat 模式不补。
+
+如果 Orca 报 `start-unconfirmed`，说明 start 在 TUI 就绪前就发出去了；在 worker 终端按 Enter：
+
+```bash
+orca terminal send --terminal <worker_terminal_handle> --enter
+```
+
+或直接重跑脚本。看到 `DSH 还在启动——就绪后按 Enter 发送` 时，不要急着发送，先等它就绪。
 
 TUI 的 effort 用 `~/.dsh-tui` 的设置（当前 `effortDefault: medium`），不能用 `worker-start --effort` 控制（该参数只适用于 Chat 模式）。
 

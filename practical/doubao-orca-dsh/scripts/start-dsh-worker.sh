@@ -27,6 +27,24 @@ the initial spec. Chat (structured) workers are left to auto-submit.
 EOF
 }
 
+wait_for_tui_ready() {
+  local dispatch="$1" attempts=30 i=1 out
+  while [ "$i" -le "$attempts" ]; do
+    out=$("$ORCA" orchestration worker-read --dispatch "$dispatch" --source terminal --limit 60 --json 2>/dev/null || true)
+    if printf '%s' "$out" | grep -q 'DSH 还在启动'; then
+      sleep 1
+      i=$((i+1))
+      continue
+    fi
+    if printf '%s' "$out" | grep -qE '说点什么|dsh-core'; then
+      return 0
+    fi
+    sleep 1
+    i=$((i+1))
+  done
+  return 1
+}
+
 while [ $# -gt 0 ]; do
   case "$1" in
     --spec) spec="${2:-}"; shift 2 ;;
@@ -78,6 +96,7 @@ fi
 dispatch=$(printf '%s' "$out" | python3 -c 'import sys,json; print(json.load(sys.stdin)["result"]["dispatchId"])' 2>/dev/null || true)
 task=$(printf '%s' "$out" | python3 -c 'import sys,json; print(json.load(sys.stdin)["result"].get("taskId",""))' 2>/dev/null || true)
 mode=$(printf '%s' "$out" | python3 -c 'import sys,json; print(json.load(sys.stdin)["result"].get("mode",""))' 2>/dev/null || true)
+terminal=$(printf '%s' "$out" | python3 -c 'import sys,json; print(json.load(sys.stdin)["result"].get("terminal",""))' 2>/dev/null || true)
 
 if [ -z "$dispatch" ]; then
   printf '%s\n' "$out"
@@ -88,11 +107,25 @@ fi
 printf 'dispatch: %s\ntask: %s\nmode: %s\n' "$dispatch" "$task" "$mode"
 
 if [ "$mode" = "terminal" ]; then
-  printf 'terminal worker: sending start trigger...\n'
+  printf 'terminal worker: waiting for TUI readiness...\n'
+  if wait_for_tui_ready "$dispatch"; then
+    printf 'TUI ready; sending start trigger...\n'
+  else
+    printf 'TUI readiness not confirmed; sending start trigger anyway.\n'
+  fi
   "$ORCA" orchestration send --to "dispatch:$dispatch" \
     --subject "start" \
     --body "开始执行上面的任务。" \
     --json
+  sleep 4
+  activity=$("$ORCA" orchestration worker-show --dispatch "$dispatch" --json 2>/dev/null \
+    | python3 -c 'import sys,json; print(json.load(sys.stdin)["result"].get("activity",""))' 2>/dev/null || true)
+  if [ "$activity" != "working" ]; then
+    printf 'worker still idle; pressing Enter in its terminal...\n'
+    if [ -n "$terminal" ]; then
+      "$ORCA" terminal send --terminal "$terminal" --enter --json >/dev/null 2>&1 || true
+    fi
+  fi
 else
   printf 'structured worker: spec auto-submitted; no send needed.\n'
 fi
