@@ -87,7 +87,40 @@ orca agent models --agent dsh --json
 
 ## 默认模型
 
-TUI 的默认模型由 `~/.dsh-tui/model.json` 决定（`/model` 的持久选择），优先于 profile 里的 `provider`/`model` 对。Orca 聊天不读这个文件；聊天模型由 Orca 的模型选择器或 `agent launch --model` 决定。
+### TUI / CLI
+
+TUI 的默认模型由 `~/.dsh-tui/model.json` 决定（`/model` 的持久选择），优先于 profile 里的 `provider`/`model` 对。
+
+### Orca 聊天（acp）
+
+聊天的部署默认由 `~/.dsh/profiles/acp/cordis.patch.yml` 里的 `agent-default-model` 决定。未覆盖时，DSH acp 的默认是 `deepseek-official / deepseek-flash`；本机已经在 patch 里覆盖为 `doubao / person-deepseek-v4-1-flash-261017`。
+
+改成豆包 DeepSeek V4.1 Flash：
+
+```yaml
+- id: agent-default-model
+  config:
+    provider: doubao
+    model: person-deepseek-v4-1-flash-261017
+```
+
+验证：
+
+```bash
+dsh --profile acp --dump-config | grep -A4 "id: agent-default-model"
+```
+
+然后关掉所有 dsh 聊天标签，新开一个聊天。新会话的 DSH 日志里应出现：
+
+```json
+{"type":"model/selection","data":{"provider":"doubao","model":"person-deepseek-v4-1-flash-261017"}}
+```
+
+注意：
+
+- 这是 DSH 的部署默认；如果 Orca 聊天界面记住了上次选择，新聊天可能仍以界面选择为准，这时在 picker 里选一次或用 `agent launch --model`。
+- 改 `cordis.patch.yml` 前先备份；改完重启聊天侧才生效。
+- `~/.dsh-tui/model.json` 只影响 TUI，不影响聊天。
 
 ## 推理强度档位发现
 

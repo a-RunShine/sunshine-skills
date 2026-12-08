@@ -64,7 +64,7 @@ TUI 的启动模型按以下顺序决定：
 2. profile 里 `- id: dsh-tui` 的 `provider` + `model` 对（部署默认）。
 3. DSH 的 `agentDefaultModel` / 内置默认。
 
-Orca 聊天的模型由 Orca 的模型选择器或 `agent launch --model` 决定；它不读 `~/.dsh-tui/model.json`。
+Orca 聊天的默认模型由 `acp` profile 的 `agent-default-model` 决定（未覆盖时是 `deepseek-official/deepseek-flash`；本机已覆盖为 `doubao/person-deepseek-v4-1-flash-261017`）。Orca 的模型选择器或 `agent launch --model` 可以覆盖单个会话。改法见 `catalog-lifecycle.md` 的“默认模型”。它不读 `~/.dsh-tui/model.json`。
 
 ## 术语
 

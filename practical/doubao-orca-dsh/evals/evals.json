@@ -42,6 +42,12 @@
       "prompt": "Orca 聊天里切到 DeepSeek V4 Pro，推理强度控件不见了，是模型不支持吗？",
       "expected_output": "Runs scripts/effort-check.sh, finds effortsKnown:false, explains Orca confirms efforts per model on demand, and offers switch-away/back, a new chat, or an --effort launch after user confirmation; does not auto-launch or batch-confirm.",
       "files": []
+    },
+    {
+      "id": 8,
+      "prompt": "把 Orca 聊天的默认模型设成豆包 DeepSeek V4.1 Flash。",
+      "expected_output": "Backs up the acp profile, adds agent-default-model provider doubao/model person-deepseek-v4-1-flash-261017 to cordis.patch.yml, verifies with dsh --profile acp --dump-config, restarts chat tabs, and notes that Orca's picker can override individual sessions.",
+      "files": []
     }
   ]
 }

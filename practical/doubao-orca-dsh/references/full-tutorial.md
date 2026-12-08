@@ -250,6 +250,9 @@ orca agent read <session-id> --json
 **怎么让它默认就用这个模型**
 在 TUI 里用 `/model` 选一次，选择会写进 `~/.dsh-tui/model.json`，以后启动和 `/new` 都用它。Orca 的 dsh 终端「参数」留空即可，不要填 `--model`；Orca 聊天不走这个文件。
 
+**Orca 聊天的默认模型怎么改**
+聊天默认在 `~/.dsh/profiles/acp/cordis.patch.yml` 的 `agent-default-model`。写入 `provider: doubao` / `model: person-deepseek-v4-1-flash-261017`，关掉所有 dsh 聊天标签、新开聊天。验证用 `dsh --profile acp --dump-config | grep -A4 agent-default-model`。如果 Orca 界面记住了上次选择，以 picker 为准。
+
 **聊天里没有推理强度控件**
 新模型（`person-*`）的 `effortsKnown` 可能是 `false`，表示 Orca 还没确认档位，不是模型不支持。在已有聊天里把模型切走再切回、新开该模型聊天，或确认后用 `--effort` 启动；不保证零消耗，以实际用量为准。
 

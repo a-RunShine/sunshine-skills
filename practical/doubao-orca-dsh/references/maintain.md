@@ -41,6 +41,10 @@ bash scripts/catalog-diff.sh
 
 目录刷新后，新的 `person-*` 模型可能是 `effortsKnown:false`，聊天不显示推理强度控件。让用户在已有聊天里切走再切回、新开该模型聊天，或确认后用 `--effort` 启动；不要批量自动确认。细节见 `catalog-lifecycle.md` 的“推理强度档位发现”。
 
+### 设置聊天默认模型
+
+Orca 聊天的默认模型在 `~/.dsh/profiles/acp/cordis.patch.yml` 的 `agent-default-model`。改法、验证和注意事项见 `catalog-lifecycle.md` 的“默认模型 → Orca 聊天（acp）”。改前备份，改后关掉所有 dsh 聊天标签再新开。
+
 ## 登录态
 
 ```bash
