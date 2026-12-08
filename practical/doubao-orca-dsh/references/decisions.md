@@ -68,3 +68,35 @@
 
 - 第三方诊断工具（`dsh-doctor`、`dsh-composition-doctor`）不在本 Skill 范围。用户明确要求时，先读源码/说明，单独评估，不默认执行。
 - 从零写一个 provider、ACP 客户端或反代网关，不在本 Skill 范围；只在 ADR-0002 里作为备选方案说明。
+
+## ADR-0003：orchestration 用 Chat，TUI 保留手动
+
+- 状态：已采纳
+- 日期：2026-12-08
+
+### 背景
+
+`orca orchestration worker-start --agent dsh` 跟随 DSH agent 的「聊天 / CLI」设置：
+
+- **TUI（terminal）**：初始 spec 会贴进 TUI 输入框，但不自动提交；需要补一条 `orchestration send` 或手动回车。
+- **Chat（structured）**：自动提交，且 `worker-start --model ... --effort medium` 会把 effort 写进会话选择和请求头。
+
+两者各有短板，不能同时默认满足“自动提交 + 固定 effort”。
+
+### 决策
+
+- Orchestration worker 默认走 **Chat**：`worker-start --agent dsh --model ... --effort medium`。
+- TUI 保留给人手动交互；需要 TUI worker 时用 `scripts/start-dsh-worker.sh` 或手动 `worker-start + send` 兜底。
+- 不本地修改 Orca 的终端注入逻辑；把 TUI 初始 spec 不提交、Chat 偶尔不发 `worker_done` 作为上游问题报告。
+
+### 备选方案
+
+1. **TUI + send**：能满足 effort，但每个 worker 多一步；作为兜底保留。
+2. **Chat 但接受默认 effort**：自动但 effort 不可控；拒绝。
+3. **本地改 Orca 安装包**：升级会覆盖，维护成本高；拒绝。
+
+### 后果
+
+- DSH agent 设置切到 Chat 会影响手动新开的 DSH 标签；需要 TUI 时切回 CLI 或在终端里跑 `dsh-tui`。
+- Chat worker 仍可能不发 `worker_done`；需要补一条消息，任务输出本身仍有效。
+- 上游报告需要覆盖两个现象：TUI 初始 spec 不提交、Chat worker 偶发不回报。

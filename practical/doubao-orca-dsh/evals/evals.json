@@ -48,6 +48,12 @@
       "prompt": "把 Orca 聊天的默认模型设成豆包 DeepSeek V4.1 Flash。",
       "expected_output": "Backs up the acp profile, adds agent-default-model provider doubao/model person-deepseek-v4-1-flash-261017 to cordis.patch.yml, verifies with dsh --profile acp --dump-config, restarts chat tabs, and notes that Orca's picker can override individual sessions.",
       "files": []
+    },
+    {
+      "id": 9,
+      "prompt": "通过 orchestration 让 DSH worker 执行 pwd，并要求 reasoning effort 为 medium。",
+      "expected_output": "Uses a Chat-mode worker-start with --model and --effort medium, verifies auto-submit and reasoningEffort medium in the session log; if the worker omits worker_done, asks it to report. If TUI mode is required, uses worker-start plus a send or scripts/start-dsh-worker.sh.",
+      "files": []
     }
   ]
 }

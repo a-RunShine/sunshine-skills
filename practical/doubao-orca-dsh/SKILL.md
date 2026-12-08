@@ -1,6 +1,6 @@
 ---
 name: doubao-orca-dsh
-description: Operate and maintain a Doubao account connected to Orca through DSH: install, diagnose, maintain, upgrade, uninstall, and secure the dsh-connect-doubao-plus integration. Use when the user mentions 豆包接入 Orca / DSH TUI, Doubao model catalog problems (missing, stale, or different between TUI and chat), a missing reasoning-effort control for a model, the default Doubao model, login/quota/risk control, version upgrades or rollbacks, or uninstalling the integration.
+description: Operate and maintain a Doubao account connected to Orca through DSH: install, diagnose, maintain, upgrade, uninstall, and secure the dsh-connect-doubao-plus integration, including running DSH workers through Orca orchestration. Use when the user mentions 豆包接入 Orca / DSH TUI, Doubao model catalog problems (missing, stale, or different between TUI and chat), a missing reasoning-effort control for a model, the default Doubao model, login/quota/risk control, version upgrades or rollbacks, uninstalling the integration, or starting/orchestrating a DSH worker with worker-start.
 argument-hint: "[install|diagnose|maintain|upgrade|uninstall|security]"
 allowed-tools: Bash, Read, Write, AskUserQuestion
 ---
@@ -32,6 +32,7 @@ allowed-tools: Bash, Read, Write, AskUserQuestion
 | 刷新模型目录、设置默认模型、重启聊天侧、备份、日志、凭据过期、日常体检 | 维护 | `references/maintain.md` |
 | 升级插件 / DSH / Orca，兼容性检查，回滚 | 升级 | `references/upgrade.md` |
 | 卸载、清理 profile、桌面旧插件、凭据 | 卸载 | `references/uninstall.md` |
+| 通过 Orca orchestration 启动/调度 DSH worker（Chat 或 TUI） | 编排 | `references/orchestration.md` |
 | 密钥、端口、权限、非官方接口风险 | 安全 | `references/security.md` |
 | 原理、术语、ACP / profile / 模型目录生命周期 | 架构 | `references/architecture.md` |
 | 为什么这样设计、备选方案 | 决策 | `references/decisions.md` |

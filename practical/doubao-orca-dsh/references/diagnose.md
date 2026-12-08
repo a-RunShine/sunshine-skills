@@ -27,6 +27,7 @@
 | profile 启动失败 | `dsh --dump-config`，`~/.dsh/logs/` | 插件依赖/补丁/版本不兼容 | 备份后修复或回滚，见 `upgrade.md` |
 | 插件端口 401/404 | 端口是否正确 | 探到了别的 host 端口 | 用 `scripts/find-plugin-port.sh` |
 | Orca 聊天断开 | `ps` 看 acp 进程 | 进程被停/崩溃 | 新开聊天，必要时重启 |
+| orchestration worker 不提交/不回报 | `worker-show` / `worker-read` | TUI 初始 spec 未提交，或 Chat 未发 worker_done | 见 `orchestration.md` |
 
 ## 模型目录问题
 

@@ -75,6 +75,7 @@ Orca 聊天的默认模型由 `acp` profile 的 `agent-default-model` 决定（�
 - **provider**：DSH 里的模型来源，本方案注册的是 `doubao`。
 - **model key**：豆包内部的模型标识，例如 `person-deepseek-v4-1-flash-261017`。
 - **推理强度（efforts）**：模型支持的思考档位，例如 Low / Medium / High / Xhigh / Max；TUI 显示中文，聊天显示英文，同一套映射。Orca 聊天按模型逐个确认，未确认时 `effortsKnown:false`，控件不显示。
+- **Orchestration worker**：Orca 通过 `worker-start` 启动的受监督 agent；DSH worker 可以是 Chat（ACP，自动提交）或 TUI（terminal，初始 spec 可能需要补 `send`）。
 - **ACP**：Agent Client Protocol，Orca 聊天和 DSH 之间的接口。
 - **工具模拟**：把工具清单写进提示词，模型输出特定格式，再解析成 `tool_calls`；不是原生 function calling。
 - **额度**：豆包账号里的可用积分/次数，按模型倍率扣。

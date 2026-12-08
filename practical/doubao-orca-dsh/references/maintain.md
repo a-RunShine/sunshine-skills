@@ -45,6 +45,10 @@ bash scripts/catalog-diff.sh
 
 Orca 聊天的默认模型在 `~/.dsh/profiles/acp/cordis.patch.yml` 的 `agent-default-model`。改法、验证和注意事项见 `catalog-lifecycle.md` 的“默认模型 → Orca 聊天（acp）”。改前备份，改后关掉所有 dsh 聊天标签再新开。
 
+### 通过 Orca orchestration 调度
+
+Chat worker 会自动提交，并支持 `worker-start --model ... --effort medium`；TUI worker 的初始 spec 可能需要补一条 `send`，可用 `scripts/start-dsh-worker.sh` 兜底。完整步骤、证据和 Gate 见 `orchestration.md`。
+
 ## 登录态
 
 ```bash
