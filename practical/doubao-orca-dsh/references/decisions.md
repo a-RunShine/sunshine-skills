@@ -1,0 +1,65 @@
+# 决策记录
+
+## ADR-0001：一个运维 Skill + 分支参考
+
+- 状态：已采纳
+- 日期：2026-12-08
+
+### 背景
+
+豆包接入 Orca/DSH 涉及安装、诊断、维护、升级、卸载和安全。它们属于同一个域，触发词高度重叠（“豆包”“Orca”“DSH”“模型不对”“登录失败”）。如果拆成多个 Skill，描述会互相竞争，模型在“安装”和“诊断”之间容易选错；维护两个入口也更容易漂移。
+
+### 决策
+
+做一个 model-invoked 的 `doubao-orca-dsh` Skill：
+
+- `SKILL.md` 只放操作路由、共享预检、硬约束、Gate 和汇报格式，控制在 500 行以内。
+- 具体流程放一层 `references/`：install、diagnose、maintain、upgrade、uninstall、security、architecture、troubleshooting、decisions。
+- 只读检查放 `scripts/`；破坏性操作仍然用明确命令 + 人工确认，不写成自动脚本。
+- `evals/scenarios.md` 覆盖触发和流程。
+
+### 备选方案
+
+1. **拆成多个 Skill**（install、diagnose、maintain……）：触发词重叠，模型选错半边的成本高；每个入口都要维护版本和兼容性。拒绝。
+2. **Router + 多个 worker Skill**：路由器只做分类，worker 各自执行。当前只有一个域，拆 worker 的收益小于维护成本。拒绝；以后触发词真的打架再拆。
+3. **单个超长 SKILL.md**：超过 500 行后注意力下降，维护困难。拒绝。
+
+### 后果
+
+- 一个入口，用户只需要记住 `/doubao-orca-dsh`。
+- 参考文件必须保持一层深度，SKILL.md 要明确“什么时候读哪个”。
+- 新增操作时，先判断它是不是同一个域；不是就另开 Skill。
+
+## ADR-0002：用 DSH 插件，而不是独立反代网关
+
+- 状态：已采纳
+- 日期：2026-12-08
+
+### 背景
+
+要把豆包接进 Orca，有三条路：
+
+1. DSH 插件（`dsh-connect-doubao-plus`）注册成 provider。
+2. 本机跑一个 OpenAI/Anthropic 兼容反代，再接到 OpenCode/Claude Code。
+3. 直接改 Orca 本体。
+
+### 决策
+
+用 DSH 插件。原因是：
+
+- Orca 原生支持把 DSH 当 agent 启动，终端和聊天都能用，不需要改 Orca。
+- 插件已经处理了豆包登录、模型目录、额度、账号池和提示词级工具桥接。
+- 反代路线没有原生工具调用；`doubao2api` 的 Anthropic 接口明确不支持 `tool_use`，Claude Code 用不了；OpenCode 只能吃提示词模拟的工具调用，稳定性更差。
+- 改 Orca 本体成本高，且升级会覆盖。
+
+### 备选方案
+
+1. **独立反代**：适合“只要聊天/问答”，不适合可靠的编程 agent。保留为备选，不放进这个 Skill 的主路径。
+2. **原版 `dsh-connect-doubao`**：只支持 Windows；macOS 用 plus fork。
+3. **改 Orca 本体**：不做。
+
+### 后果
+
+- 接入依赖 DSH profile 和 ACP 进程生命周期；升级/重启要按 `maintain.md` 做。
+- 工具调用是提示词模拟，不承诺原生 function calling。
+- 豆包菜单或协议变化时，插件可能失效；需要跟踪上游 Release。

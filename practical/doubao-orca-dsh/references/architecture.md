@@ -23,6 +23,53 @@ Orca 本身不认识豆包，它只负责启动 DSH。豆包是 DSH 插件注册
 
 `~/.dsh-tui/model.json` 只影响 TUI 终端；Orca 聊天不读它。
 
+## ACP 是什么
+
+ACP（Agent Client Protocol）是客户端和 agent 之间的协议，JSON-RPC 2.0，通常走 stdio。Orca 的聊天界面是客户端，`dsh --profile acp` 是 agent 进程。
+
+关键生命周期：
+
+- 客户端启动 agent 子进程。
+- `initialize` 协商版本和能力。
+- `session/new` / `session/resume` 建立会话。
+- `session/prompt` 发送消息；agent 用 `session/update` 流式返回内容、工具调用、权限请求。
+- 客户端可以 `session/cancel`；连接结束后，未完成的请求按失败处理。
+
+实践影响：
+
+- agent 进程是长生命周期的；它在启动时注册模型 provider。
+- 模型目录、插件状态、登录态在进程启动时确定；之后改文件不会自动生效。
+- 所以 Orca 聊天侧看到旧模型时，要关掉聊天标签/重启 acp 进程，而不是只改缓存文件。
+
+## DSH profile 与 bundle
+
+- **bundle**：一个 npm 包，带 `dsh.bundle.patch`，向 profile 插入/覆盖插件行。
+- **profile**：`~/.dsh/profiles/<name>`，`package.json` 里 `dsh.profile.bundles` 是一个有序列表。
+- **组合顺序**：base → profile 里的 bundles（按顺序）→ profile 的 `cordis.patch.yml` → `$DSH_HOME/cordis.patch.yml` → `--patch` overlays。
+- **诊断**：`dsh --profile <name> --dump-config` 打印最终生效层和来源；`--dump-default-config` 只看 bundle 层。
+- **安装**：`dsh plugin --profile <name> add <pkg>` 实际转发给 pnpm，并维护 `dsh.profile.bundles`。
+- **desktop profile**：由 DSH 桌面 App 独占，CLI 会拒绝。
+
+## 模型目录生命周期
+
+插件有两类模型来源：
+
+1. **内置模型**：约 6 个基础项（快速、2.1 Turbo、2.1 Lite、2.1 Pro、自动、生图）。
+2. **实时菜单**：豆包客户端的线上菜单，包含 `person-*` 第三方模型（DeepSeek、GLM、Kimi、Qwen、MiMo、MiniMax、Step 等）。
+
+实时菜单缓存在：
+
+`~/.dsh/doubao-models-http.json`
+
+结构大致是 `{ fetchedAt, entries: [...] }`。TUI 的 `/model` 选择器读这份实时目录；Orca 聊天读的是 acp 进程启动时注册的那份列表。
+
+因此会出现：
+
+- TUI 有 21 个豆包模型（实时目录 + 生图别名）。
+- Orca 聊天只有 6 个（acp 进程启动早，缓存了内置列表）。
+
+判断方法：比较 `fetchedAt` 和 acp 进程的启动时间；用 `scripts/catalog-diff.sh` 对比数量。修复：重启聊天侧，让新进程重读目录。
+
 ## 默认模型优先级
 
 TUI 的启动模型按以下顺序决定：
@@ -31,16 +78,16 @@ TUI 的启动模型按以下顺序决定：
 2. profile 里 `- id: dsh-tui` 的 `provider` + `model` 对（部署默认）。
 3. DSH 的 `agentDefaultModel` / 内置默认。
 
-`/model` 选过一次后，启动和 `/new` 都会复用它。
+Orca 聊天的模型由 Orca 的模型选择器或 `agent launch --model` 决定；它不读 `~/.dsh-tui/model.json`。
 
 ## 术语
 
 - **Orca**：管理 agent、终端和工作区的桌面应用。
 - **DSH（DeepSeek Harness）**：agent 框架/CLI；`dsh` 是引擎，`dsh-tui` 是终端界面。
-- **profile**：DSH 的一套配置和插件集合，放在 `~/.dsh/profiles/<名字>`。本方案用到 `dsh-tui`（终端）和 `acp`（Orca 聊天）。
-- **provider**：DSH 里的模型来源。本方案注册的是 `doubao`。
+- **profile**：DSH 的一套配置和插件集合，放在 `~/.dsh/profiles/<名字>`。
+- **bundle**：带 `dsh.bundle.patch` 的 npm 包，向 profile 插入插件行。
+- **provider**：DSH 里的模型来源，本方案注册的是 `doubao`。
 - **model key**：豆包内部的模型标识，例如 `person-deepseek-v4-1-flash-261017`。
-- **插件 / adapter**：`dsh-connect-doubao-plus`，把豆包协议翻译成 DSH 能用的 provider。
 - **ACP**：Agent Client Protocol，Orca 聊天和 DSH 之间的接口。
 - **工具模拟**：把工具清单写进提示词，模型输出特定格式，再解析成 `tool_calls`；不是原生 function calling。
 - **额度**：豆包账号里的可用积分/次数，按模型倍率扣。

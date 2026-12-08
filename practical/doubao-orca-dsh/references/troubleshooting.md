@@ -1,17 +1,82 @@
 # 失败分支与排错
 
+本文件是 `diagnose.md` 的详细错误目录。先按 `diagnose.md` 的循环定位，再在这里查具体分支。
+
 ## 速查
 
 | 现象 | 处理 |
 |---|---|
 | `agent installed` 没有 dsh | 请人在 Orca 设置里启用 DeepSeek Harness；不改数据库 |
-| 插件路由 404/401 | 确认 TUI 已重启、插件已装进当前 profile |
+| 有 dsh 但没有豆包 | 插件没装进对应 profile；按 `install.md` 装 |
+| TUI 与聊天模型数量不一致 | 见“TUI 与聊天数量不一致” |
+| 插件路由 404/401 | 端口不对；用 `scripts/find-plugin-port.sh` |
 | 登录请求超时、窗口关闭 | 重新触发登录，保持请求存活 |
 | `signedIn:false` | 重新扫码；检查浏览器登录态 |
 | `710022004` | 停下，请人处理验证码；不绕过 |
-| Orca 目录没有豆包 | 确认 acp profile；新开会话重探 |
+| 额度不可用 / 429 | 换账号/等重置；不要高频重试 |
+| Orca 目录没有豆包 | 确认 acp profile；新开聊天重探 |
 | TUI `/models` 变成聊天 | 改用 `/model` |
 | 工具调用重复/漂移 | 按提示词模拟预期处理；缩小任务 |
+| profile 启动失败 | `--dump-config` + `~/.dsh/logs/`；备份后修复/回滚 |
+
+## TUI 与聊天数量不一致
+
+先对齐比较口径：
+
+- TUI 的 `/model` 选择器有 provider 标签；截图往往停在「豆包 (Doubao)」单个标签。
+- Orca 聊天是**所有 provider 平铺**，会混合 DeepSeek、豆包等。
+
+所以先只比豆包的 provider 数量：
+
+```bash
+bash scripts/catalog-diff.sh
+```
+
+如果 TUI 明显多于 Orca，继续查目录生命周期：
+
+```bash
+python3 - <<'PY'
+import json, datetime, os
+p = os.path.expanduser('~/.dsh/doubao-models-http.json')
+d=json.load(open(p))
+print('entries', len(d.get('entries', [])))
+print('fetchedAt', datetime.datetime.fromtimestamp(d.get('fetchedAt',0)/1000))
+PY
+ps -axo pid,lstart,command | grep -- "--profile acp" | grep -v grep
+```
+
+判据：`fetchedAt` 晚于 acp 进程的 `lstart`，说明 acp 启动时读的是旧目录，之后没有重读。
+
+修复：
+
+1. 关掉所有 DeepSeek Harness Chat 标签页。
+2. 确认没有 `--profile acp` 进程。
+3. 新开一个 dsh 聊天。
+4. 再跑 `scripts/catalog-diff.sh` 和 `orca agent models --agent dsh --json`。
+
+如果重启后仍然只有内置 6 个，见“acp 目录仍然过期”。
+
+## acp 目录仍然过期
+
+可能原因：
+
+- acp profile 的插件没有读实时目录（例如没有 host webserver / 设置卡片，插件只在启动时注册内置列表）。
+- `~/.dsh/doubao-models-http.json` 不是最新，或抓取失败。
+- Orca 缓存了旧的模型目录（`origin live-session`），没有触发新探测。
+
+处理顺序：
+
+1. 确认 TUI 插件的 `/catalog` 有实时模型：
+
+```bash
+PORT=$(bash scripts/find-plugin-port.sh | head -1)
+curl -s -X POST -H 'x-dsh-doubao-write: 1' -H 'accept: application/json' \
+  "http://127.0.0.1:$PORT/plugins/dsh-connect-doubao-plus/catalog" | head -c 300
+```
+
+2. 确认 `~/.dsh/doubao-models-http.json` 的 `entries` 数量。
+3. 如果 TUI 有、acp 没有，且重启 acp 后仍然没有，记录证据并报告；这已经超出配置层，需要看插件在 acp 下的加载逻辑，不要继续反复重启。
+4. 不要直接改 Orca 内部设置或数据库。
 
 ## 登录窗口很快关闭
 
@@ -66,6 +131,7 @@ orca agent installed --json
 - 聊天、问答、读文件相对稳。
 - 自动改代码可能出现重复调用、格式漂移、绕过工具直接用自带搜索。
 - 先拿小任务试；不要按 Claude Code 的稳定性预期。
+- 危险操作要人工确认。
 
 ## 安装包路径
 
@@ -86,6 +152,18 @@ dsh plugin --profile desktop list
 
 原版 `dsh-connect-doubao` 的卸载只能在 DSH 桌面 App 的插件管理里做。不要用 CLI 改 desktop profile。
 
+## Profile / 启动失败
+
+```bash
+dsh --profile dsh-tui --dump-config > /tmp/dsh-tui-effective.yml
+dsh --profile acp --dump-config > /tmp/acp-effective.yml
+ls -la ~/.dsh/logs/
+```
+
+先看 `--dump-config` 里哪一层报错，再看 `~/.dsh/logs/startup-*.log`。修复前备份；不要直接删整个 `~/.dsh`。
+
+社区诊断工具（第三方，可选）：`dsh-doctor`、`dsh-composition-doctor`。先读源码/说明再用，不要盲跑。
+
 ## 安全边界
 
 - 插件本地路由只监听 `127.0.0.1`；不要把端口转发到公网。
@@ -103,6 +181,6 @@ dsh plugin --profile acp remove dsh-connect-doubao-plus
 依赖被改坏时，用安装前备份恢复：
 
 ```bash
-cp ~/.dsh/backup/dsh-tui-package.pre-doubao.json ~/.dsh/profiles/dsh-tui/package.json
-cp ~/.dsh/backup/dsh-tui-pnpm-lock.pre-doubao.yaml ~/.dsh/profiles/dsh-tui/pnpm-lock.yaml
+cp ~/.dsh/backup/<时间>/dsh-tui/package.json ~/.dsh/profiles/dsh-tui/package.json
+cp ~/.dsh/backup/<时间>/dsh-tui/pnpm-lock.yaml ~/.dsh/profiles/dsh-tui/pnpm-lock.yaml
 ```

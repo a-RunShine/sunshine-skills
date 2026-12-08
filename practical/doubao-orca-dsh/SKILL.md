@@ -1,287 +1,115 @@
 ---
 name: doubao-orca-dsh
-description: Connect a Doubao account to Orca through DSH (the dsh-tui and acp profiles), or troubleshoot an existing setup. Use when the user asks to 把豆包接入 Orca / DSH TUI, install or debug dsh-connect-doubao-plus, set the default Doubao model, or fix "Orca 里没有豆包模型".
-argument-hint: "[install|verify|troubleshoot]"
+description: Operate and maintain a Doubao account connected to Orca through DSH. Use when the user asks to install or reinstall dsh-connect-doubao-plus, diagnose missing or stale Doubao models in Orca or the DSH TUI, explain why the TUI and chat model lists differ, set the default Doubao model, refresh the chat model catalog, check login/quota/risk control, upgrade or roll back versions, uninstall the integration, or review its security boundaries.
+argument-hint: "[install|diagnose|maintain|upgrade|uninstall|security]"
 allowed-tools: Bash, Read, Write, AskUserQuestion
 ---
 
-# 豆包接入 Orca + DSH
+# 豆包接入 Orca + DSH（运维入口）
 
-把豆包账号通过 `dsh-connect-doubao-plus` 插件接入 DSH，让 Orca 的 DSH 终端（`dsh-tui` profile）和 DSH 聊天（`acp` profile）都能选豆包模型。
+把豆包账号通过 `dsh-connect-doubao-plus` 接入 DSH，覆盖 Orca 的 DSH 终端（`dsh-tui` profile）和 DSH 聊天（`acp` profile）。这个 Skill 同时负责安装、诊断、维护、升级、卸载和安全边界。
 
 ## 先确认
 
 这是非官方接入，走豆包网页/客户端协议，不是火山方舟 API。会消耗用户账号的真实额度，可能触发限流、风控或封号。
 
-开始安装前，向用户确认三件事：
+开始安装、升级、卸载或删除凭据前，向用户确认：
 
 1. 只做个人自用。
 2. 接受账号风险。
 3. 遇到验证码会人工处理，不绕过。
 
-用户没有明确要求安装时，只做诊断，不改配置。
+诊断默认只读；没有用户明确要求时，不改配置、不重启进程、不删文件。
 
-## 目标与非目标
+## 操作路由
 
-目标：
+先判断用户要做哪件事，再读对应的参考文件。不要把所有分支都加载进来。
 
-- `dsh-tui` profile 里出现「豆包（Doubao）」provider。
-- `acp` profile 里也装上同一插件，Orca 聊天能选豆包。
-- 两处各收到一次真实回复，才算完成。
+| 用户意图 | 操作 | 读这个 |
+|---|---|---|
+| 首次安装、重装、把豆包接进 Orca / DSH TUI | 安装 | `references/install.md` |
+| 不工作、模型缺失、TUI 与聊天数量不一致、登录/风控/额度/工具调用异常 | 诊断 | `references/diagnose.md`；细节查 `references/troubleshooting.md` |
+| 刷新模型目录、重启聊天侧、备份、日志、凭据过期、日常体检 | 维护 | `references/maintain.md` |
+| 升级插件 / DSH / Orca，兼容性检查，回滚 | 升级 | `references/upgrade.md` |
+| 卸载、清理 profile、桌面旧插件、凭据 | 卸载 | `references/uninstall.md` |
+| 密钥、端口、权限、非官方接口风险 | 安全 | `references/security.md` |
+| 原理、术语、ACP / profile / 模型目录生命周期 | 架构 | `references/architecture.md` |
+| 为什么这样设计、备选方案 | 决策 | `references/decisions.md` |
 
-非目标：
+如果用户只是问概念（“什么是 ACP”“为什么两个列表不一样”），读 `architecture.md` 或 `diagnose.md`，不要执行安装或修改。
 
-- 不接 Claude Code / OpenCode（那是独立反代网关的路线）。
-- 不支持 Windows；Windows 用原版 `Wahwayhale/dsh-connect-doubao`。
-- 不承诺原生 tool calling；插件是提示词模拟工具调用。
+## 平台
 
-## 占位符
+- macOS + Orca：本 Skill 的主路径，已实测。
+- Linux / Windows：DSH 侧可能可用，但 Orca 聊天和插件的表现未验证；Windows 用原版 `dsh-connect-doubao`。不要按 macOS 的 Gate 做承诺。
 
-- `<ORCA>`：`orca` CLI，或 `/Applications/Orca.app/Contents/Resources/bin/orca`。
-- `<VERSION>`：插件版本，示例 `0.24.1`。
-- `<PLUGIN_TGZ>`：`~/.dsh/vendor/dsh-connect-doubao-plus-<VERSION>.tgz`。
-- `<MODEL_KEY>`：豆包模型 key，示例 `person-deepseek-v4-1-flash-261017`。
-- `<PORT>`：插件 host webserver 端口。
-- `<BROWSER_BIN>`：Edge 或 Chrome 的可执行文件路径。
+## 路径约定
+
+本文件里的 `scripts/…` 和 `references/…` 都相对于这个 Skill 的目录。执行命令前先 `cd` 到 Skill 目录，或把这些相对路径替换成 Skill 目录的绝对路径。
+
+## 共享预检
+
+只读，先跑：
+
+```bash
+bash scripts/preflight.sh
+```
+
+它会检查：`dsh` / `dsh-tui` 版本、`dsh-tui` profile、Orca runtime、浏览器、Orca 是否识别 `dsh`、实时模型缓存条数。
+
+需要对比 TUI 与聊天目录时：
+
+```bash
+bash scripts/catalog-diff.sh
+```
+
+它会打印 TUI 插件目录数量、Orca 聊天目录数量，并指出聊天侧是否过期。
+
+预检失败时，先按失败项诊断，不要继续安装或升级。
 
 ## 硬约束
 
-- 所有 HTTP 只走 `127.0.0.1`；不把端口暴露到公网。
+- 诊断先收集证据，再做修改；修改前向用户确认，并用 `scripts/backup-profile.sh` 备份。
+- 所有 HTTP 只走 `127.0.0.1`；不把插件端口暴露到公网。
 - Cookie、登录态、API Key 只留在本机；不写进日志、文档、聊天记录。
 - 遇到验证码或 `710022004` 时停下，请人处理；不尝试绕过。
 - 不直接改 Orca 的设置文件或数据库；dsh 开关由人在界面里点。
 - 不执行 `dsh plugin --profile desktop ...`；`desktop` profile 由 DSH 桌面 App 独占。
-- 不在验证到真实回复之前报告成功。
-- 工具调用按提示词模拟处理；不按原生 function calling 做承诺。
-
-## 预检
-
-逐条执行，全部满足再动手：
-
-```bash
-dsh --version
-dsh-tui --version
-ls ~/.dsh/profiles
-<ORCA> status --json
-ls /Applications | grep -iE "Chrome|Edge"
-<ORCA> agent installed --json
-```
-
-**Gate：**
-
-- `dsh --version` 在 `0.2.0` 到 `0.3.0` 之前（插件支持 `0.1.7-rc.1` 起，Orca 要求 `0.2.0` 起）。
-- `~/.dsh/profiles` 里有 `dsh-tui`。
-- Orca runtime 已运行。
-- 至少有一个 Chromium 浏览器。
-- `agent installed` 的列表里有 `dsh`。
-
-如果 dsh 不在列表里：停下来，请人在 Orca 设置 → Agent 列表里启用 DeepSeek Harness；不要改设置数据库。
-
-## Step 1：下载并校验插件
-
-```bash
-mkdir -p ~/.dsh/vendor
-gh release download v<VERSION> \
-  -R Chsw-CC/dsh-connect-doubao-plus \
-  -p "dsh-connect-doubao-plus-<VERSION>.tgz" \
-  -D ~/.dsh/vendor
-shasum -a 256 ~/.dsh/vendor/dsh-connect-doubao-plus-<VERSION>.tgz
-```
-
-**Gate：** SHA-256 与 Release 资产页的 digest 一致。
-
-下载失败就报告；不要退回到 npm 的旧版本。
-
-## Step 2：备份 profile
-
-```bash
-mkdir -p ~/.dsh/backup
-cp ~/.dsh/profiles/dsh-tui/package.json ~/.dsh/backup/dsh-tui-package.pre-doubao.json
-cp ~/.dsh/profiles/dsh-tui/pnpm-lock.yaml ~/.dsh/backup/dsh-tui-pnpm-lock.pre-doubao.yaml
-```
-
-**Gate：** 两个备份文件存在且非空。
-
-## Step 3：安装到 dsh-tui
-
-```bash
-dsh plugin --profile dsh-tui add ~/.dsh/vendor/dsh-connect-doubao-plus-<VERSION>.tgz
-dsh plugin --profile dsh-tui list
-```
-
-**Gate：**
-
-- `list` 里有 `dsh-connect-doubao-plus@<VERSION>`。
-- `~/.dsh/profiles/dsh-tui/package.json` 的 `dsh.profile.bundles` 里有 `dsh-connect-doubao-plus`。
-
-peer dependency 警告是正常的；不要通过降级 DSH 或删插件来“修”它。
-
-## Step 4：用指定浏览器重启 TUI
-
-如果 TUI 正在运行，先发 `/exit` 退出。
-
-```bash
-export DSH_DOUBAO_CHROME="<BROWSER_BIN>"
-dsh-tui .
-```
-
-找 host 进程和端口：
-
-```bash
-ps -axo pid,command | grep "dsh-adapter/host-entry.js" | grep -v grep
-lsof -nP -iTCP -sTCP:LISTEN -a -p <PID>
-```
-
-逐个端口探测，返回 `200` 且 JSON 含 `signedIn` 的就是插件端口：
-
-```bash
-curl -s http://127.0.0.1:<PORT>/plugins/dsh-connect-doubao-plus/auth
-```
-
-**Gate：** 路由返回 `200`，JSON 里有 `signedIn`。
-
-## Step 5：扫码登录
-
-```bash
-curl -s -X POST \
-  -H 'Content-Type: application/json' \
-  -H 'x-dsh-doubao-write: 1' \
-  -d '{"action":"login"}' \
-  http://127.0.0.1:<PORT>/plugins/dsh-connect-doubao-plus/auth
-```
-
-这条请求会一直挂到扫码完成。不要加短超时；超时会让浏览器窗口关掉。
-
-请人在新开的浏览器窗口用豆包 App 扫码。
-
-**Gate：** 返回 `{"ok":true,"signedIn":true,...}`。
-
-失败分支：
-
-- 请求超时、窗口关闭：重新触发 Step 5。
-- 出现滑块/验证码：停下，请人完成验证，再重新触发。
-- 登录后仍 `signedIn:false`：重新扫码；确认浏览器真的登录成功。
-
-## Step 6：doctor + probe
-
-```bash
-dsh plugin --profile dsh-tui exec dsh-connect-doubao-plus doctor
-dsh plugin --profile dsh-tui exec dsh-connect-doubao-plus probe \
-  --model <MODEL_KEY> \
-  --thinking low \
-  --prompt "用一句话确认你能正常回复" \
-  --json
-```
-
-**Gate：**
-
-- doctor 显示已登录、凭据和额度可读。
-- probe 返回 `"ok": true` 且 `text` 非空。
-
-注意：doctor 和 probe 都会产生真实调用，消耗账号额度。汇报时说明已经消耗。
-
-## Step 7：在 TUI 里选模型
-
-1. 输入 `/model`，回车。
-2. `Tab` / `Shift+Tab` 切到「豆包（Doubao）」。
-3. `↑` / `↓` 选目标模型，回车。
-4. 底栏应显示 `<MODEL_KEY>`。
-5. 发一句话，等回复。
-
-**Gate：** 底栏显示正确的 model key，并收到一条真实回复。
-
-陷阱：`/models` 不是 TUI 命令，会被当成聊天内容；命令是 `/model`。
-
-## Step 7b：确认默认模型持久化
-
-```bash
-cat ~/.dsh-tui/model.json
-```
-
-**Gate：** 输出 `{"provider":"doubao","model":"<MODEL_KEY>"}`。
-
-`/model` 的选择保存在这个文件，启动 TUI 和 `/new` 时复用；它优先于 profile 里的 `provider`/`model` 对。Orca 的 dsh 终端「参数」留空；不要把 `--provider` / `--model` 传给 `dsh-tui`，那是 `dst run` 的参数。
-
-Orca 的 dsh 聊天（`acp` profile）不读这个文件；聊天模型由 Orca 的模型选择器或 `agent launch --model` 决定。
-
-## Step 8：安装到 acp（Orca 聊天）
-
-```bash
-dsh plugin --profile acp add ~/.dsh/vendor/dsh-connect-doubao-plus-<VERSION>.tgz
-dsh --dump-config --profile acp | grep -i doubao
-```
-
-**Gate：** 配置里出现 `dsh-connect-doubao-plus`。
-
-acp profile 没有 Web 设置卡片；只要求 provider 注册成功，不要求卡片可见。
-
-## Step 9：请人启用 Orca 的 dsh
-
-请人在 Orca 设置 → Agent 列表里打开 DeepSeek Harness。
-
-```bash
-<ORCA> agent installed --json
-```
-
-**Gate：** 列表里有 `dsh`。
-
-## Step 10：确认 Orca 模型目录
-
-```bash
-<ORCA> agent models --agent dsh --json
-```
-
-**Gate：** 出现 `id` 以 `["doubao"` 开头的条目，且包含 `<MODEL_KEY>`。
-
-如果目录里没有豆包：
-
-1. 确认 Step 8 的 acp profile 里有插件。
-2. 新开一个 dsh 会话，让 Orca 重新探测。
-3. 仍没有就报告，不要改 Orca 内部设置。
-
-## Step 11：在 Orca 聊天里验证
-
-```bash
-<ORCA> agent launch --agent dsh --surface chat \
-  --model '["doubao","<MODEL_KEY>"]' \
-  --prompt "用一句话确认你能在 Orca 聊天里正常回复" --json
-<ORCA> agent read <session-id> --json
-```
-
-**Gate：** `agent read` 里有 assistant 的回复文本，且 `state` 为 `done`。
-
-model id 是 JSON 数组字符串，必须原样引用。
-
-## 回滚
-
-```bash
-dsh plugin --profile dsh-tui remove dsh-connect-doubao-plus
-dsh plugin --profile acp remove dsh-connect-doubao-plus
-```
-
-依赖被改坏时：
-
-```bash
-cp ~/.dsh/backup/dsh-tui-package.pre-doubao.json ~/.dsh/profiles/dsh-tui/package.json
-cp ~/.dsh/backup/dsh-tui-pnpm-lock.pre-doubao.yaml ~/.dsh/profiles/dsh-tui/pnpm-lock.yaml
-```
-
-原版 `dsh-connect-doubao` 在 `desktop` profile 里，只能由人在 DSH 桌面 App 的插件管理里卸载；不要用 CLI 动 desktop profile。
+- 不在验证到真实回复之前报告成功；每个操作的 Gate 写在对应参考文件里。
+- 工具调用是提示词模拟，不按原生 function calling 做承诺。
+
+## 操作摘要与 Gate
+
+| 操作 | 完成条件（Gate） |
+|---|---|
+| 安装 | `dsh-tui` 的 `/model` 能看到豆包并收到真实回复；`orca agent models --agent dsh` 有 `["doubao", ...]`；Orca 聊天收到真实回复 |
+| 诊断 | 找到根因，附证据（进程启动时间、目录数量、日志、错误码）；给出修复方案；未确认前不改配置 |
+| 维护 | 预检通过；登录 `signedIn:true`；TUI 与 Orca 目录数量符合预期；必要时 `probe` 返回 `ok:true` |
+| 升级 | 新版本在 TUI 和 Orca 聊天各收到真实回复；旧版本回滚路径已验证 |
+| 卸载 | 两个 profile 都没有插件；没有残留 acp 进程；桌面旧插件由人卸载；用户确认后再清凭据 |
+| 安全 | 无密钥/端口暴露；权限最小化；用户已知悉非官方接口风险 |
 
 ## 汇报格式
 
-完成后按以下格式汇报：
-
-1. 通过的 gate：Step 1–11 中哪些完成。
-2. 实际命令和关键输出（脱敏）。
-3. 真人完成的操作：扫码、Orca 开关、旧插件卸载。
-4. 未验证的部分：工具调用稳定性、长任务、额度耗尽换号等。
-5. 未通过或跳过的步骤，附原始错误。
+1. 执行了哪个操作，读了哪个参考文件。
+2. 预检 / Gate 结果：通过、失败、跳过。
+3. 关键证据（脱敏）：版本、进程启动时间、目录数量、错误码。
+4. 真人完成的操作：扫码、Orca 开关、桌面插件卸载。
+5. 未验证的部分和下一步。
 
 没有收到真实 assistant 回复时，不报告“接入成功”。
 
-## 参考
+## 参考文件
 
-- `references/architecture.md`：Orca / DSH / profile / provider / ACP / 工具模拟的关系与术语。
-- `references/troubleshooting.md`：失败分支、风控、额度、旧插件、安全边界。
-- `references/full-tutorial.md`：完整的中文步骤版，适合给人看。
+- `references/install.md`：首次安装/重装，含两个 profile 和默认模型。
+- `references/diagnose.md`：症状 → 证据 → 根因 → 修复，含 TUI/聊天目录不一致。
+- `references/troubleshooting.md`：详细失败分支、错误码、恢复步骤。
+- `references/maintain.md`：刷新、重启、备份、日志、额度、凭据、清理。
+- `references/upgrade.md`：插件/DSH/Orca 升级、兼容性、回滚。
+- `references/uninstall.md`：两个 profile、桌面旧插件、凭据清理。
+- `references/security.md`：密钥、端口、权限、ToS、工具模拟。
+- `references/architecture.md`：ACP、profile、bundle、模型目录生命周期、术语。
+- `references/decisions.md`：单 Skill + 分支参考的取舍，ACP 与独立反代的取舍。
+- `references/full-tutorial.md`：完整中文教程，适合给人看。
+- `scripts/`：只读检查、端口查找、目录对比、profile 备份。
+- `evals/scenarios.md`：触发与流程评估场景。

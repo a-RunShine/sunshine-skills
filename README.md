@@ -73,7 +73,7 @@ sunshine-skills/
     │  # ── 独立 skills（19）──
     ├── apple-design/                       # Apple 风格的交互动效与排版设计
     ├── beautify-github-readme/             # 重塑 GitHub README 首页 / 生成纯 SVG / 混合素材
-    ├── doubao-orca-dsh/                    # 把豆包接入 Orca + DSH TUI（macOS）
+    ├── doubao-orca-dsh/                    # 豆包接入 Orca + DSH：安装 / 诊断 / 维护 / 升级 / 卸载（macOS）
     ├── eli5/                               # 像给 5 岁孩子那样解释概念
     ├── find-skill/                         # 查找并安装 agent skills（本地缓存）
     ├── find-skills/                        # 同上（skill-creator 体系）
